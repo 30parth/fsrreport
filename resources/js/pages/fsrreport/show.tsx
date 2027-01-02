@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Pencil, Printer } from 'lucide-react';
+import { ArrowLeft, FileDown, Pencil, Printer } from 'lucide-react';
 import {
     edit,
     index,
@@ -49,6 +49,16 @@ export default function FsrReportShow({ report }: FsrReportShowProps) {
                         >
                             <Printer className="mr-2 size-4" />
                             Print
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <a
+                                href={`/admin/fsrreport/${report.id}/pdf`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <FileDown className="mr-2 size-4" />
+                                Download PDF
+                            </a>
                         </Button>
                         {whatsappUrl && (
                             <Button

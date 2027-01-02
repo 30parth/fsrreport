@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { FileDown, Printer } from 'lucide-react';
 import { FsrReportDetails } from '@/components/fsr-report-details';
 import type { FsrReportRecord } from '@/components/fsr-report-form';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +32,7 @@ export default function PublicFsrReportShow({
                             </p>
                         </div>
 
-                        <div className="print:hidden">
+                        <div className="flex items-center gap-2 print:hidden">
                             <Button
                                 variant="outline"
                                 onClick={() => window.print()}
@@ -40,6 +40,18 @@ export default function PublicFsrReportShow({
                                 <Printer className="mr-2 size-4" />
                                 Print
                             </Button>
+                            {report.share_token && (
+                                <Button asChild>
+                                    <a
+                                        href={`/report/${report.share_token}/pdf`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <FileDown className="mr-2 size-4" />
+                                        Download PDF
+                                    </a>
+                                </Button>
+                            )}
                         </div>
                     </div>
 

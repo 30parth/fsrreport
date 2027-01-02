@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Eye, FileDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
     create,
@@ -183,6 +183,21 @@ export default function FsrReportIndex({ reports }: FsrReportIndexProps) {
                                                                 </a>
                                                             </Button>
                                                         )}
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            asChild
+                                                        >
+                                                            <a
+                                                                href={`/admin/fsrreport/${report.id}/pdf`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                title="Download PDF"
+                                                                aria-label="Download PDF"
+                                                            >
+                                                                <FileDown className="size-4" />
+                                                            </a>
+                                                        </Button>
                                                         <Button
                                                             variant="outline"
                                                             size="icon"

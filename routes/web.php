@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 Route::get('/report/{fsrreport:share_token}', [FsrReportController::class, 'publicShow'])->name('report.public');
+Route::get('/report/{fsrreport:share_token}/pdf', [FsrReportController::class, 'downloadPdf'])->name('report.public.pdf');
 
 Route::prefix('admin')->name('admin.')->group(function () {
 
@@ -26,6 +27,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     })->name('dashboard');
 
     Route::resource('fsrreport', FsrReportController::class);
+    Route::get('fsrreport/{fsrreport}/pdf', [FsrReportController::class, 'downloadPdf'])->name('fsrreport.pdf');
 
     Route::resource('setting', NumberFormatController::class);
 });

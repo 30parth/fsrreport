@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\FsrReport;
 use App\Models\NumberFormat;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -67,6 +70,29 @@ class FsrReportController extends Controller
     {
         return Inertia::render('fsrreport/public-show', [
             'report' => $fsrreport,
+        ]);
+    }
+
+    /**
+     * Download or render the printable PDF view for an FSR report.
+     */
+    public function downloadPdf(FsrReport $fsrreport): HttpResponse|View
+    {
+        $report = $this->buildBladeReportData($fsrreport);
+
+        if (class_exists(Pdf::class)) {
+            $pdf = Pdf::loadView('field-service-report', [
+                'report' => $report,
+                'isPdf' => true,
+            ])->setPaper('a4', 'portrait');
+
+            return $pdf->download("FSR-{$fsrreport->fsr_number}.pdf");
+        }
+
+        return view('field-service-report', [
+            'report' => $report,
+            'isPdf' => false,
+            'autoPrint' => true,
         ]);
     }
 
@@ -198,6 +224,103 @@ class FsrReportController extends Controller
             'date' => $validated['date'] ?? null,
             'contact_person' => $validated['contactPerson'] ?? null,
             'data' => $data,
+        ];
+    }
+
+    /**
+     * Map an FsrReport model into the array keys expected by field-service-report.blade.php.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildBladeReportData(FsrReport $fsrreport): array
+    {
+        $data = $fsrreport->data ?? [];
+
+        $jobs = [];
+        $jobFieldMap = [
+            'installation' => 'installation',
+            'complain' => 'complain',
+            'paidService' => 'paid',
+            'amc' => 'amc',
+            'wetDryService' => 'wet_dry',
+        ];
+
+        foreach ($jobFieldMap as $sourceKey => $bladeKey) {
+            $value = trim((string) ($data[$sourceKey] ?? ''));
+            if ($value !== '' && strtolower($value) !== 'no' && $value !== '0') {
+                $jobs[] = $bladeKey;
+            }
+        }
+
+        $dgValue = strtolower((string) ($data['DG'] ?? ''));
+        $dgType = [];
+        if (str_contains($dgValue, 'new')) {
+            $dgType[] = 'new';
+        }
+        if (str_contains($dgValue, 'old')) {
+            $dgType[] = 'old';
+        }
+
+        $modeValue = strtolower((string) ($data['autoManual'] ?? ''));
+        $mode = [];
+        if (str_contains($modeValue, 'auto')) {
+            $mode[] = 'auto';
+        }
+        if (str_contains($modeValue, 'manual')) {
+            $mode[] = 'manual';
+        }
+
+        $phaseValue = (string) ($data['phases'] ?? '');
+        $phase = [];
+        if (str_contains($phaseValue, '1')) {
+            $phase[] = '1';
+        }
+        if (str_contains($phaseValue, '3')) {
+            $phase[] = '3';
+        }
+
+        return [
+            'fsr_no' => $fsrreport->fsr_number,
+            'customer_name' => $fsrreport->customer_name,
+            'address' => $data['address'] ?? '',
+            'contact_person' => $fsrreport->contact_person ?? '',
+            'mobile' => $fsrreport->mo ?? '',
+            'date' => $fsrreport->date?->format('d/m/Y') ?? '',
+            'dg_type' => $dgType,
+            'job' => $jobs,
+            'visit_no' => $data['visitNo'] ?? '',
+            'esn' => $data['esn'] ?? '',
+            'model' => $data['model'] ?? '',
+            'engine_make' => $data['eMake'] ?? '',
+            'hp' => $data['hp'] ?? '',
+            'alt_make' => $data['altMake'] ?? '',
+            'frame_size' => $data['frameSize'] ?? '',
+            'kva' => $data['kva'] ?? '',
+            'kw' => $data['kw'] ?? '',
+            'mode' => $mode,
+            'controller_type' => $data['controllerType'] ?? '',
+            'hours' => $data['hours'] ?? '',
+            'battery_voltage' => $data['batteryVoltage'] ?? '',
+            'rpm' => $data['rpm'] ?? '',
+            'voltage' => $data['voltage'] ?? '',
+            'coolant_temp' => $data['coolantTemp'] ?? '',
+            'oil_temp' => $data['oilTemp'] ?? '',
+            'oil_pressure' => $data['oilPressure'] ?? '',
+            'phase' => $phase,
+            'load_r' => $data['r'] ?? '',
+            'load_y' => $data['y'] ?? '',
+            'load_b' => $data['b'] ?? '',
+            'frequency' => $data['fz'] ?? '',
+            'pf' => $data['pf'] ?? '',
+            'complaint' => $data['customerComplain'] ?? '',
+            'work_done' => $data['workDone'] ?? '',
+            'recommendation' => $data['recommendation'] ?? '',
+            'next_service_hour' => $data['nextServiceHour'] ?? '',
+            'next_service_date' => $data['nextServiceDate'] ?? '',
+            'experience' => strtolower(trim((string) ($data['experience'] ?? ''))),
+            'signature_date' => $data['signDate'] ?? '',
+            'signer_name' => $data['engineerName'] ?? $data['signature'] ?? '',
+            'customer_sign_image' => $data['uploadedImage'] ?? null,
         ];
     }
 }
