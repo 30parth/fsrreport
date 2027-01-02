@@ -4,14 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\FsrReport;
 use App\Models\NumberFormat;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 
 class FsrReportController extends Controller
 {
@@ -74,25 +74,39 @@ class FsrReportController extends Controller
     }
 
     /**
-     * Download or render the printable PDF view for an FSR report.
+     * Download the FSR report as a PDF file using mPDF.
      */
-    public function downloadPdf(FsrReport $fsrreport): HttpResponse|View
+    public function downloadPdf(FsrReport $fsrreport): HttpResponse
     {
-        $report = $this->buildBladeReportData($fsrreport);
+        $html = view('field-service-report', [
+            'report' => $this->buildBladeReportData($fsrreport),
+            'isPdf' => true,
+        ])->render();
 
-        if (class_exists(Pdf::class)) {
-            $pdf = Pdf::loadView('field-service-report', [
-                'report' => $report,
-                'isPdf' => true,
-            ])->setPaper('a4', 'portrait');
-
-            return $pdf->download("FSR-{$fsrreport->fsr_number}.pdf");
+        $tempDir = storage_path('app/mpdf');
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0755, true);
         }
 
-        return view('field-service-report', [
-            'report' => $report,
-            'isPdf' => false,
-            'autoPrint' => true,
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'orientation' => 'P',
+            'margin_left' => 8,
+            'margin_right' => 8,
+            'margin_top' => 7,
+            'margin_bottom' => 7,
+            'tempDir' => $tempDir,
+        ]);
+
+        $mpdf->WriteHTML($html);
+
+        $filename = "FSR-{$fsrreport->fsr_number}.pdf";
+        $pdfContent = $mpdf->Output($filename, Destination::STRING_RETURN);
+
+        return response($pdfContent, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
     }
 
