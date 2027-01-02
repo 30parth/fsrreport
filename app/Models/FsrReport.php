@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
+ * @property string|null $share_token
  * @property string $fsr_number
  * @property string $customer_name
  * @property string|null $mo
@@ -17,9 +19,21 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['fsr_number', 'customer_name', 'mo', 'date', 'contact_person', 'data'])]
+#[Fillable(['share_token', 'fsr_number', 'customer_name', 'mo', 'date', 'contact_person', 'data'])]
 class FsrReport extends Model
 {
+    /**
+     * Bootstrap the model and generate a unique share token on creation.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $report): void {
+            if (empty($report->share_token)) {
+                $report->share_token = Str::random(32);
+            }
+        });
+    }
+
     /**
      * Get the attributes that should be cast.
      *

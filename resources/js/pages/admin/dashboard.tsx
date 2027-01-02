@@ -1,5 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Eye, FileText, Hash, Pencil, Plus, Users } from 'lucide-react';
+import {
+    ArrowRight,
+    Eye,
+    FileText,
+    Hash,
+    Pencil,
+    Plus,
+    Users,
+} from 'lucide-react';
 import {
     create,
     edit,
@@ -8,6 +16,8 @@ import {
 } from '@/actions/App/Http/Controllers/FsrReportController';
 import { index as settingIndex } from '@/actions/App/Http/Controllers/NumberFormatController';
 import type { FsrReportRecord } from '@/components/fsr-report-form';
+import { WhatsAppIcon } from '@/components/whatsapp-icon';
+import { buildFsrWhatsAppUrl } from '@/lib/whatsapp';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -159,61 +169,92 @@ export default function Dashboard({
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    recentReports.map((report) => (
-                                        <TableRow key={report.id}>
-                                            <TableCell className="font-medium">
-                                                <Badge variant="outline">
-                                                    {report.fsr_number}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>
-                                                {report.customer_name}
-                                            </TableCell>
-                                            <TableCell>
-                                                {report.contact_person || '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                {report.mo || '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                {report.date
-                                                    ? report.date.slice(0, 10)
-                                                    : '-'}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="inline-flex items-center gap-2">
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={show.url(
-                                                                report.id,
-                                                            )}
+                                    recentReports.map((report) => {
+                                        const whatsappUrl =
+                                            buildFsrWhatsAppUrl(report);
+
+                                        return (
+                                            <TableRow key={report.id}>
+                                                <TableCell className="font-medium">
+                                                    <Badge variant="outline">
+                                                        {report.fsr_number}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {report.customer_name}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {report.contact_person ||
+                                                        '-'}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {report.mo || '-'}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {report.date
+                                                        ? report.date.slice(
+                                                              0,
+                                                              10,
+                                                          )
+                                                        : '-'}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        {whatsappUrl && (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="border-emerald-600/30 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+                                                                asChild
+                                                            >
+                                                                <a
+                                                                    href={
+                                                                        whatsappUrl
+                                                                    }
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    title="Send WhatsApp"
+                                                                    aria-label="Send WhatsApp"
+                                                                >
+                                                                    <WhatsAppIcon className="size-4" />
+                                                                </a>
+                                                            </Button>
+                                                        )}
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            asChild
                                                         >
-                                                            <Eye className="mr-1 size-3.5" />
-                                                            View
-                                                        </Link>
-                                                    </Button>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={edit.url(
-                                                                report.id,
-                                                            )}
+                                                            <Link
+                                                                href={show.url(
+                                                                    report.id,
+                                                                )}
+                                                                title="View"
+                                                                aria-label="View"
+                                                            >
+                                                                <Eye className="size-4" />
+                                                            </Link>
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            asChild
                                                         >
-                                                            <Pencil className="mr-1 size-3.5" />
-                                                            Edit
-                                                        </Link>
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
+                                                            <Link
+                                                                href={edit.url(
+                                                                    report.id,
+                                                                )}
+                                                                title="Edit"
+                                                                aria-label="Edit"
+                                                            >
+                                                                <Pencil className="size-4" />
+                                                            </Link>
+                                                        </Button>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })
                                 )}
                             </TableBody>
                         </Table>

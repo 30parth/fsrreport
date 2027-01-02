@@ -61,6 +61,16 @@ class FsrReportController extends Controller
     }
 
     /**
+     * Display a read-only public report using its unique share token.
+     */
+    public function publicShow(FsrReport $fsrreport): Response
+    {
+        return Inertia::render('fsrreport/public-show', [
+            'report' => $fsrreport,
+        ]);
+    }
+
+    /**
      * Show the form for editing the specified resource.
      */
     public function edit(FsrReport $fsrreport): Response
@@ -152,7 +162,7 @@ class FsrReportController extends Controller
         $rules = [
             'fsrNo' => ['required', 'string', 'max:255'],
             'customerName' => ['required', 'string', 'max:255'],
-            'mo' => ['nullable', 'string', 'max:255'],
+            'mo' => ['required', 'string', 'max:255'],
             'date' => ['nullable', 'date'],
             'contactPerson' => ['nullable', 'string', 'max:255'],
             'uploadedImage' => ['nullable', 'image', 'max:5120'],

@@ -64,6 +64,7 @@ type JsonFieldKey = Exclude<
 
 export type FsrReportRecord = {
     id: number;
+    share_token?: string | null;
     fsr_number: string;
     customer_name: string;
     mo: string | null;
@@ -96,7 +97,7 @@ const FSR_FIELDS: FieldConfig[] = [
     { key: 'customerName', label: 'Customer Name', isMandatory: true },
     { key: 'address', label: 'Address' },
     { key: 'contactPerson', label: 'Contact Person' },
-    { key: 'mo', label: 'Mo', type: 'number' },
+    { key: 'mo', label: 'Mo', type: 'number', isMandatory: true },
     { key: 'date', label: 'Date', type: 'date' },
     { key: 'DG', label: 'D G' },
     { key: 'installation', label: 'Installation' },

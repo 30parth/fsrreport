@@ -7,6 +7,7 @@ use App\Models\NumberFormat;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::get('/report/{fsrreport:share_token}', [FsrReportController::class, 'publicShow'])->name('report.public');
 
 Route::prefix('admin')->name('admin.')->group(function () {
 
