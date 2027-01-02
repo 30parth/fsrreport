@@ -80,7 +80,7 @@ class FsrReportController extends Controller
     public function downloadPdf(FsrReport $fsrreport): HttpResponse
     {
         $html = view('field-service-report', [
-            'report' => $this->buildBladeReportData($fsrreport),
+            'formData' => $this->buildBladeReportData($fsrreport),
             'isPdf' => true,
         ])->render();
 
@@ -93,8 +93,8 @@ class FsrReportController extends Controller
             'mode' => 'utf-8',
             'format' => 'A4',
             'orientation' => 'P',
-            'margin_left' => 8,
-            'margin_right' => 8,
+            'margin_left' => 7,
+            'margin_right' => 7,
             'margin_top' => 7,
             'margin_bottom' => 7,
             'tempDir' => $tempDir,
@@ -259,7 +259,7 @@ class FsrReportController extends Controller
     }
 
     /**
-     * Map an FsrReport model into the array keys expected by field-service-report.blade.php.
+     * Map an FsrReport model into the formData array expected by field-service-report.blade.php.
      *
      * @return array<string, mixed>
      */
@@ -267,91 +267,12 @@ class FsrReportController extends Controller
     {
         $data = $fsrreport->data ?? [];
 
-        $jobs = [];
-        $jobFieldMap = [
-            'installation' => 'installation',
-            'complain' => 'complain',
-            'paidService' => 'paid',
-            'amc' => 'amc',
-            'wetDryService' => 'wet_dry',
-        ];
-
-        foreach ($jobFieldMap as $sourceKey => $bladeKey) {
-            $value = trim((string) ($data[$sourceKey] ?? ''));
-            if ($value !== '' && strtolower($value) !== 'no' && $value !== '0') {
-                $jobs[] = $bladeKey;
-            }
-        }
-
-        $dgValue = strtolower((string) ($data['DG'] ?? ''));
-        $dgType = [];
-        if (str_contains($dgValue, 'new')) {
-            $dgType[] = 'new';
-        }
-        if (str_contains($dgValue, 'old')) {
-            $dgType[] = 'old';
-        }
-
-        $modeValue = strtolower((string) ($data['autoManual'] ?? ''));
-        $mode = [];
-        if (str_contains($modeValue, 'auto')) {
-            $mode[] = 'auto';
-        }
-        if (str_contains($modeValue, 'manual')) {
-            $mode[] = 'manual';
-        }
-
-        $phaseValue = (string) ($data['phases'] ?? '');
-        $phase = [];
-        if (str_contains($phaseValue, '1')) {
-            $phase[] = '1';
-        }
-        if (str_contains($phaseValue, '3')) {
-            $phase[] = '3';
-        }
-
-        return [
-            'fsr_no' => $fsrreport->fsr_number,
-            'customer_name' => $fsrreport->customer_name,
-            'address' => $data['address'] ?? '',
-            'contact_person' => $fsrreport->contact_person ?? '',
-            'mobile' => $fsrreport->mo ?? '',
+        return array_merge($data, [
+            'fsrNo' => $fsrreport->fsr_number,
+            'customerName' => $fsrreport->customer_name,
+            'contactPerson' => $fsrreport->contact_person ?? '',
+            'mo' => $fsrreport->mo ?? '',
             'date' => $fsrreport->date?->format('d/m/Y') ?? '',
-            'dg_type' => $dgType,
-            'job' => $jobs,
-            'visit_no' => $data['visitNo'] ?? '',
-            'esn' => $data['esn'] ?? '',
-            'model' => $data['model'] ?? '',
-            'engine_make' => $data['eMake'] ?? '',
-            'hp' => $data['hp'] ?? '',
-            'alt_make' => $data['altMake'] ?? '',
-            'frame_size' => $data['frameSize'] ?? '',
-            'kva' => $data['kva'] ?? '',
-            'kw' => $data['kw'] ?? '',
-            'mode' => $mode,
-            'controller_type' => $data['controllerType'] ?? '',
-            'hours' => $data['hours'] ?? '',
-            'battery_voltage' => $data['batteryVoltage'] ?? '',
-            'rpm' => $data['rpm'] ?? '',
-            'voltage' => $data['voltage'] ?? '',
-            'coolant_temp' => $data['coolantTemp'] ?? '',
-            'oil_temp' => $data['oilTemp'] ?? '',
-            'oil_pressure' => $data['oilPressure'] ?? '',
-            'phase' => $phase,
-            'load_r' => $data['r'] ?? '',
-            'load_y' => $data['y'] ?? '',
-            'load_b' => $data['b'] ?? '',
-            'frequency' => $data['fz'] ?? '',
-            'pf' => $data['pf'] ?? '',
-            'complaint' => $data['customerComplain'] ?? '',
-            'work_done' => $data['workDone'] ?? '',
-            'recommendation' => $data['recommendation'] ?? '',
-            'next_service_hour' => $data['nextServiceHour'] ?? '',
-            'next_service_date' => $data['nextServiceDate'] ?? '',
-            'experience' => strtolower(trim((string) ($data['experience'] ?? ''))),
-            'signature_date' => $data['signDate'] ?? '',
-            'signer_name' => $data['engineerName'] ?? $data['signature'] ?? '',
-            'customer_sign_image' => $data['uploadedImage'] ?? null,
-        ];
+        ]);
     }
 }

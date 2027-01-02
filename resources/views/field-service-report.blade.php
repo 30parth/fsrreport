@@ -1,414 +1,244 @@
-{{-- resources/views/field-service-report.blade.php
-     Pass $report (array or object) to pre-fill; omit it to print a blank form. --}}
 @php
-    $r = $report ?? [];
-    $v = fn(string $key) => data_get($r, $key);
-    // Highlights the chosen option (job type, experience, etc.)
-    $on = fn(string $key, string $option) => in_array($option, (array) data_get($r, $key)) ? 'on' : '';
     $isPdf = $isPdf ?? false;
-    $signImage = $v('customer_sign_image');
-    $signStoragePath = $signImage ? storage_path('app/public/' . $signImage) : null;
-    $signPublicPath = $signImage ? public_path('storage/' . $signImage) : null;
-    $signResolvedPath = ($signStoragePath && file_exists($signStoragePath))
-        ? $signStoragePath
-        : (($signPublicPath && file_exists($signPublicPath)) ? $signPublicPath : null);
-    $signSrc = null;
-    if ($signResolvedPath) {
-        if ($isPdf) {
-            $mime = mime_content_type($signResolvedPath) ?: 'image/png';
-            $signSrc = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($signResolvedPath));
-        } else {
-            $signSrc = asset('storage/' . $signImage);
+
+    // Use direct file paths for mPDF to avoid exceeding pcre.backtrack_limit with large base64 strings
+    $toDataUri = function (?string $src) use ($isPdf): ?string {
+        if (empty($src)) {
+            return null;
         }
-    }
+        if (str_starts_with($src, 'data:image')) {
+            return $src;
+        }
+
+        $candidates = [
+            $src,
+            storage_path('app/public/' . $src),
+            public_path('storage/' . $src),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                if ($isPdf) {
+                    return $path;
+                }
+
+                $mime = mime_content_type($path) ?: 'image/png';
+
+                return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
+            }
+        }
+
+        return null;
+    };
+
+    $logo = $toDataUri(public_path('new_logo-removebg-preview.png'));
+    $stamp = $toDataUri(public_path('stemp.png'));
+    $customerSign = $toDataUri(data_get($formData ?? [], 'uploadedImage'));
+
+    // [section title => [label => formData key]]
+    $sections = [
+        'Customer information' => [
+            'FSR No' => 'fsrNo',
+            'Customer Name' => 'customerName',
+            'Address' => 'address',
+            'Contact Person' => 'contactPerson',
+            'Mobile No.' => 'mo',
+            'Date' => 'date',
+        ],
+        'Genset besic information' => [
+            'DG Set' => 'DG',
+            'Installation' => 'installation',
+            'Nature Of Complain' => 'complain',
+            'Paid Service' => 'paidService',
+            'AMC' => 'amc',
+            'Visit No.' => 'visitNo',
+            'Wet/Dry Service' => 'wetDryService',
+        ],
+        'Genset information' => [
+            'ESN' => 'esn',
+            'Model' => 'model',
+            'E.Make' => 'eMake',
+            'HP' => 'hp',
+            'KVA' => 'kva',
+            'KW' => 'kw',
+            'Alt Make' => 'altMake',
+            'Frame Size' => 'frameSize',
+            'Auto/Manual' => 'autoManual',
+            'Controller Type' => 'controllerType',
+            'Hours' => 'hours',
+            'Battery Voltage' => 'batteryVoltage',
+        ],
+        'Genset parameters' => [
+            'RPM' => 'rpm',
+            'Voltage' => 'voltage',
+            'Coolant Temp' => 'coolantTemp',
+            'Oil Temp' => 'oilTemp',
+            'Oil Pressure' => 'oilPressure',
+            '1Ph / 3Ph' => 'phases',
+            'R' => 'r',
+            'Y' => 'y',
+            'B' => 'b',
+            'Fz' => 'fz',
+            'Pf' => 'pf',
+        ],
+        'Complaint & Service Summary' => [
+            'Customer Complain' => 'customerComplain',
+            'Work Done' => 'workDone',
+            'Recommendation' => 'recommendation',
+        ],
+        'Next Service' => [
+            'Next Service Hour' => 'nextServiceHour',
+            'Next Service Date' => 'nextServiceDate',
+        ],
+        // Signature block has no title
+        '' => [
+            'Signature' => 'signature',
+            'Date' => 'signDate',
+            'Engineer Name' => 'engineerName',
+            'Engineer Contact Number' => 'engineerContact',
+        ],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Field Service Report {{ $v('fsr_no') }}</title>
+    <meta charset="UTF-8">
+    <title>Field Service Report</title>
     <style>
-        @page {
-            size: A4 portrait;
-            margin: 0;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        @page { size: A4 portrait; margin: 20pt; }
 
         body {
-            font-family: "Times New Roman", Times, serif;
-            font-size: 11.5pt;
-            color: #000;
-            background: #ddd;
-        }
-
-        .page {
-            width: 210mm;
-            min-height: 296mm;
-            margin: 10px auto;
-            padding: 8mm;
-            background: #fff;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-        }
-
-        td {
-            border: 1px solid #000;
-            padding: 0.6mm 1.5mm;
-            vertical-align: top;
-            overflow: hidden;
-        }
-
-        table+table td {
-            border-top: 0;
-        }
-
-        .head+table td {
-            border-top: 1px solid #000;
-        }
-
-        .head {
-            margin-bottom: 2mm;
-        }
-
-        .head td {
-            border: 0;
-            vertical-align: middle;
-            overflow: visible;
-        }
-
-        .company {
-            font: bold 22pt Arial, Helvetica, sans-serif;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        .title {
-            font: bold 12pt Arial, Helvetica, sans-serif;
-            text-align: center;
-            text-decoration: underline;
-        }
-
-        .fsr {
-            display: inline-block;
-            border: 1px solid #000;
-            padding: 1mm 2mm;
-            white-space: nowrap;
-            text-align: left;
-        }
-
-        .fsr b {
-            font: bold 13pt Arial, sans-serif;
-            margin-left: 1mm;
-        }
-
-        .val {
-            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            font-family: Helvetica, sans-serif;
             font-size: 10pt;
+            line-height: 1.2;
+            color: #000;
         }
 
-        .box {
-            white-space: pre-line;
-        }
+        table { width: 100%; border-collapse: collapse; }
+        td { vertical-align: top; }
 
-        .row td {
-            height: 7mm;
-            vertical-align: middle;
-            white-space: nowrap;
+        .header {
+            border: 1pt solid #333;
+            border-radius: 4pt;
+            padding: 8pt;
+            margin-bottom: 10pt;
         }
-
-        .mid {
-            text-align: center;
-            vertical-align: middle;
-        }
-
-        .on {
+        .header td { vertical-align: middle; }
+        .logo-cell { width: 33%; text-align: center; padding-right: 8pt; }
+        .logo { width: 138pt; height: 138pt; }
+        .details-cell { width: 67%; text-align: center; padding-left: 10pt; }
+        .title {
+            font-size: 16pt;
             font-weight: bold;
-            text-decoration: underline;
+            color: #1f4e79;
+            margin-bottom: 4pt;
         }
+        .header-text { margin-bottom: 2pt; }
 
-        .big {
-            font: bold 12pt Arial, Helvetica, sans-serif;
+        .section {
+            border: 1pt solid #333;
+            border-radius: 4pt;
+            padding: 8pt;
+            margin-bottom: 10pt;
+            background-color: #f9f9f9;
+            page-break-inside: avoid;
         }
-
-        .foot {
-            text-align: center;
-            font: 10pt Arial, Helvetica, sans-serif;
-            margin-top: 4mm;
-            line-height: 1.5;
+        .section-title {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #fff;
+            background-color: #1f4e79;
+            padding: 4pt;
+            border-radius: 3pt;
+            margin-bottom: 6pt;
         }
+        .fields { table-layout: fixed; }
+        .fields td { border-bottom: 0.5pt solid #ccc; padding: 2pt 0; }
+        .label { width: 25%; font-weight: bold; color: #444; }
+        .value { width: 75%; white-space: pre-line; word-wrap: break-word; }
 
-        .print-btn {
-            display: block;
-            margin: 10px auto;
-            padding: 8px 24px;
-            font-size: 14px;
-            cursor: pointer;
+        .signatures {
+            border: 1pt solid #333;
+            border-radius: 4pt;
+            padding: 8pt;
+            margin-top: 20pt;
+            page-break-inside: avoid;
         }
-
-        @media print {
-            body {
-                background: #fff;
-            }
-
-            .page {
-                margin: 0;
-            }
-
-            .print-btn {
-                display: none;
-            }
-        }
+        .signatures td { width: 50%; vertical-align: middle; font-size: 12pt; font-weight: bold; }
+        .sign-left { text-align: left; }
+        .sign-right { text-align: right; }
+        .sign-block { display: inline-block; text-align: center; }
+        .sign-image { width: 100pt; height: 100pt; margin: 8pt 0; }
     </style>
 </head>
-
 <body>
-    @unless ($isPdf)
-        <button type="button" class="print-btn" onclick="window.print()">Print</button>
-    @endunless
 
-    <div class="page">
-        <table class="head">
-            <colgroup>
-                <col style="width:14%">
-                <col style="width:58%">
-                <col style="width:28%">
-            </colgroup>
+    <div class="header">
+        <table>
             <tr>
-                <td>
-                    @if (file_exists(public_path('images/fsr/logo.png')))
-                        <img src="{{ $isPdf ? public_path('images/fsr/logo.png') : asset('images/fsr/logo.png') }}" alt="Shakti Engineering Works logo"
-                            style="max-width:100%;max-height:22mm">
+                <td class="logo-cell">
+                    @if ($logo)
+                        <img src="{{ $logo }}" class="logo" alt="Logo">
                     @endif
                 </td>
-                <td>
-                    <div class="company">Shakti Engineering Works</div>
-                    <div class="title">FIELD SERVICE REPORT</div>
-                </td>
-                <td style="text-align:right;vertical-align:bottom;padding-bottom:2mm">
-                    <span class="fsr">FSR No.<b>{{ $v('fsr_no') }}</b></span>
-                </td>
-            </tr>
-        </table>
-
-        <table>
-            <colgroup>
-                <col style="width:45%">
-                <col style="width:55%">
-            </colgroup>
-            <tr style="height:28mm">
-                <td style="height:28mm">Customer Name : <div class="val">{{ $v('customer_name') }}</div>
-                </td>
-                <td>Address : <div class="val box">{{ $v('address') }}</div>
+                <td class="details-cell">
+                    <div class="title">SHAKTI ENGINEERING WORKS</div>
+                    <div class="header-text">No 4, OM APPARTMENT, ANERAO NI KHADKI, BHOWNI POLE,</div>
+                    <div class="header-text">RAIPUR CHAKLA, AHMEDABAD, GUJARAT, 380001</div>
+                    <div class="header-text">8866220316</div>
+                    <div class="header-text">shakti.engworks44&#64;gmail.com</div>
+                    <div class="header-text">GSTIN : 24BECPP1328F1ZW</div>
+                    <div class="header-text">PAN No: BECPP1328F</div>
+                    <div class="header-text">MSME NO : UDYAM-GJ-01-0043848</div>
                 </td>
             </tr>
         </table>
-
-        <table class="row">
-            <colgroup>
-                <col style="width:46%">
-                <col style="width:31%">
-                <col style="width:23%">
-            </colgroup>
-            <tr>
-                <td>Contact Person : <span class="val">{{ $v('contact_person') }}</span></td>
-                <td>Mo. <span class="val">{{ $v('mobile') }}</span></td>
-                <td>Date : <span class="val">{!! $v('date') ? e($v('date')) : '&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/' !!}</span></td>
-            </tr>
-        </table>
-
-        <table class="row">
-            <colgroup>
-                <col style="width:13%">
-                <col style="width:11%">
-                <col style="width:6%">
-                <col style="width:9%">
-                <col style="width:6%">
-                <col style="width:17%">
-                <col style="width:15%">
-                <col style="width:23%">
-            </colgroup>
-            <tr>
-                <td class="{{ $on('dg_type', 'new') }}">New DG <small>set</small></td>
-                <td colspan="2" class="{{ $on('job', 'installation') }}">Installation</td>
-                <td colspan="2" class="mid {{ $on('job', 'complain') }}">Complain</td>
-                <td class="{{ $on('job', 'paid') }}">Paid Service</td>
-                <td rowspan="2" class="mid {{ $on('job', 'amc') }}">AMC</td>
-                <td rowspan="2">Visit No. <span class="val">{{ $v('visit_no') }}</span></td>
-            </tr>
-            <tr>
-                <td class="{{ $on('dg_type', 'old') }}">Old DG <small>set</small></td>
-                <td class="{{ $on('job', 'loading') }}">Loading</td>
-                <td colspan="2" class="{{ $on('job', 'unloading') }}">Unloading</td>
-                <td colspan="2" class="{{ $on('job', 'wet_dry') }}">Wet / Dry Service</td>
-            </tr>
-        </table>
-
-        <table class="row">
-            <colgroup>
-                <col style="width:30%">
-                <col style="width:32%">
-                <col style="width:27%">
-                <col style="width:11%">
-            </colgroup>
-            <tr>
-                <td>Esn : <span class="val">{{ $v('esn') }}</span></td>
-                <td>Model : <span class="val">{{ $v('model') }}</span></td>
-                <td>E.Make : <span class="val">{{ $v('engine_make') }}</span></td>
-                <td>Hp : <span class="val">{{ $v('hp') }}</span></td>
-            </tr>
-        </table>
-        <table class="row">
-            <colgroup>
-                <col style="width:30%">
-                <col style="width:47%">
-                <col style="width:12%">
-                <col style="width:11%">
-            </colgroup>
-            <tr>
-                <td>Alt Make : <span class="val">{{ $v('alt_make') }}</span></td>
-                <td>Frame Size : <span class="val">{{ $v('frame_size') }}</span></td>
-                <td>Kva : <span class="val">{{ $v('kva') }}</span></td>
-                <td>Kw : <span class="val">{{ $v('kw') }}</span></td>
-            </tr>
-        </table>
-        <table class="row">
-            <colgroup>
-                <col style="width:17%">
-                <col style="width:28%">
-                <col style="width:18%">
-                <col style="width:37%">
-            </colgroup>
-            <tr>
-                <td><span class="{{ $on('mode', 'auto') }}">Auto</span> / <span
-                        class="{{ $on('mode', 'manual') }}">Manual</span></td>
-                <td>Controller Type : <span class="val">{{ $v('controller_type') }}</span></td>
-                <td>Hours : <span class="val">{{ $v('hours') }}</span></td>
-                <td>Battery Voltage : <span class="val">{{ $v('battery_voltage') }}</span><span
-                        style="float:right">V.DC</span></td>
-            </tr>
-        </table>
-        <table class="row">
-            <colgroup>
-                <col style="width:15%">
-                <col style="width:17%">
-                <col style="width:25%">
-                <col style="width:20%">
-                <col style="width:23%">
-            </colgroup>
-            <tr>
-                <td>Rpm : <span class="val">{{ $v('rpm') }}</span></td>
-                <td>Voltage : <span class="val">{{ $v('voltage') }}</span></td>
-                <td>Coolant Temp. <span class="val">{{ $v('coolant_temp') }}</span></td>
-                <td>Oil Temp. <span class="val">{{ $v('oil_temp') }}</span></td>
-                <td>Oil pressure : <span class="val">{{ $v('oil_pressure') }}</span></td>
-            </tr>
-        </table>
-        <table class="row">
-            <colgroup>
-                <col style="width:21%">
-                <col style="width:19%">
-                <col style="width:19%">
-                <col style="width:20%">
-                <col style="width:11%">
-                <col style="width:10%">
-            </colgroup>
-            <tr>
-                <td>Load : <span class="{{ $on('phase', '1') }}">1Ph</span> / <span
-                        class="{{ $on('phase', '3') }}">3Ph</span></td>
-                <td>R <span class="val">{{ $v('load_r') }}</span></td>
-                <td>Y <span class="val">{{ $v('load_y') }}</span></td>
-                <td>B <span class="val">{{ $v('load_b') }}</span></td>
-                <td>Fz : <span class="val">{{ $v('frequency') }}</span></td>
-                <td>Pf : <span class="val">{{ $v('pf') }}</span></td>
-            </tr>
-        </table>
-
-        <table>
-            <tr>
-                <td style="height:26mm">Customer Complain : <div class="val box">{{ $v('complaint') }}</div>
-                </td>
-            </tr>
-        </table>
-        <table>
-            <tr>
-                <td style="height:58mm">Inspection / Work Done In Brief : <div class="val box">{{ $v('work_done') }}
-                    </div>
-                </td>
-            </tr>
-        </table>
-        <table>
-            <tr>
-                <td style="height:30mm">Recommendation / Suggestion : <div class="val box">{{ $v('recommendation') }}
-                    </div>
-                </td>
-            </tr>
-        </table>
-
-        <table class="row">
-            <colgroup>
-                <col style="width:45%">
-                <col style="width:55%">
-            </colgroup>
-            <tr>
-                <td class="big">Next Service Hour <span class="val">{{ $v('next_service_hour') }}</span></td>
-                <td class="big">Next Service Date <span class="val">{{ $v('next_service_date') }}</span></td>
-            </tr>
-        </table>
-        <table class="row">
-            <colgroup>
-                <col style="width:29%">
-                <col style="width:16%">
-                <col style="width:15%">
-                <col style="width:18%">
-                <col style="width:22%">
-            </colgroup>
-            <tr>
-                <td>Customer Experience</td>
-                <td class="mid {{ $on('experience', 'delighted') }}">Delighted</td>
-                <td class="mid {{ $on('experience', 'satisfied') }}">Satisfied</td>
-                <td class="mid {{ $on('experience', 'average') }}">Average</td>
-                <td class="mid {{ $on('experience', 'dissatisfied') }}">Dis-Satisfied</td>
-            </tr>
-        </table>
-        <table>
-            <colgroup>
-                <col style="width:29%">
-                <col style="width:32%">
-                <col style="width:39%">
-            </colgroup>
-            <tr>
-                <td style="height:25mm">Signature : <span style="float:right;margin-right:6mm">Date : <span
-                            class="val">{{ $v('signature_date') }}</span></span></td>
-                <td>Customer Name : <div class="val">{{ $v('signer_name') }}</div>
-                </td>
-                <td>
-                    Customer Sign.
-                    @if ($signSrc)
-                        <div>
-                            <img src="{{ $signSrc }}" alt="Customer Sign"
-                                style="max-width:100%;max-height:15mm;margin-top:1mm">
-                        </div>
-                    @endif
-                </td>
-            </tr>
-        </table>
-
-        <div class="foot">
-            SF – 4, Om Apartment, Bhau ni pole, Raipur Chakla, Raipur, Ahmedabad – 380001<br>
-            Mo. 8866220316 / 8866110216 / Shakti.engworks44@gmail.com
-        </div>
     </div>
-</body>
 
+    @foreach ($sections as $title => $fields)
+        <div class="section">
+            @if ($title !== '')
+                <div class="section-title">{{ $title }}</div>
+            @endif
+            <table class="fields">
+                @foreach ($fields as $label => $key)
+                    <tr>
+                        <td class="label">{{ $label }}</td>
+                        <td class="value">{{ data_get($formData ?? [], $key) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        </div>
+    @endforeach
+
+    <div class="signatures">
+        <table>
+            <tr>
+                <td class="sign-left">
+                    <div class="sign-block">
+                        @if ($customerSign)
+                            <img src="{{ $customerSign }}" class="sign-image" alt="Customer signature">
+                        @else
+                            <div class="sign-image"></div>
+                        @endif
+                        <div>Customer Sign</div>
+                    </div>
+                </td>
+                <td class="sign-right">
+                    <div class="sign-block">
+                        <div>For, Shakti Engineering Works</div>
+                        @if ($stamp)
+                            <img src="{{ $stamp }}" class="sign-image" alt="Company stamp">
+                        @else
+                            <div class="sign-image"></div>
+                        @endif
+                        <div>Authorised Signatory</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</body>
 </html>
