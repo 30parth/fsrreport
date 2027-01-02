@@ -190,8 +190,7 @@ export default function FsrReportIndex({ reports }: FsrReportIndexProps) {
                                                         >
                                                             <a
                                                                 href={`/admin/fsrreport/${report.id}/pdf`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
+                                                                download
                                                                 title="Download PDF"
                                                                 aria-label="Download PDF"
                                                             >

@@ -53,8 +53,7 @@ export default function FsrReportShow({ report }: FsrReportShowProps) {
                         <Button variant="outline" asChild>
                             <a
                                 href={`/admin/fsrreport/${report.id}/pdf`}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                download
                             >
                                 <FileDown className="mr-2 size-4" />
                                 Download PDF

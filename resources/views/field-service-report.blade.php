@@ -5,6 +5,22 @@
     $v = fn(string $key) => data_get($r, $key);
     // Highlights the chosen option (job type, experience, etc.)
     $on = fn(string $key, string $option) => in_array($option, (array) data_get($r, $key)) ? 'on' : '';
+    $isPdf = $isPdf ?? false;
+    $signImage = $v('customer_sign_image');
+    $signStoragePath = $signImage ? storage_path('app/public/' . $signImage) : null;
+    $signPublicPath = $signImage ? public_path('storage/' . $signImage) : null;
+    $signResolvedPath = ($signStoragePath && file_exists($signStoragePath))
+        ? $signStoragePath
+        : (($signPublicPath && file_exists($signPublicPath)) ? $signPublicPath : null);
+    $signSrc = null;
+    if ($signResolvedPath) {
+        if ($isPdf) {
+            $mime = mime_content_type($signResolvedPath) ?: 'image/png';
+            $signSrc = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($signResolvedPath));
+        } else {
+            $signSrc = asset('storage/' . $signImage);
+        }
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -157,7 +173,9 @@
 </head>
 
 <body>
-    <button type="button" class="print-btn" onclick="window.print()">Print</button>
+    @unless ($isPdf)
+        <button type="button" class="print-btn" onclick="window.print()">Print</button>
+    @endunless
 
     <div class="page">
         <table class="head">
@@ -169,7 +187,7 @@
             <tr>
                 <td>
                     @if (file_exists(public_path('images/fsr/logo.png')))
-                        <img src="{{ asset('images/fsr/logo.png') }}" alt="Shakti Engineering Works logo"
+                        <img src="{{ $isPdf ? public_path('images/fsr/logo.png') : asset('images/fsr/logo.png') }}" alt="Shakti Engineering Works logo"
                             style="max-width:100%;max-height:22mm">
                     @endif
                 </td>
@@ -374,7 +392,15 @@
                             class="val">{{ $v('signature_date') }}</span></span></td>
                 <td>Customer Name : <div class="val">{{ $v('signer_name') }}</div>
                 </td>
-                <td>Customer Sign.</td>
+                <td>
+                    Customer Sign.
+                    @if ($signSrc)
+                        <div>
+                            <img src="{{ $signSrc }}" alt="Customer Sign"
+                                style="max-width:100%;max-height:15mm;margin-top:1mm">
+                        </div>
+                    @endif
+                </td>
             </tr>
         </table>
 

@@ -44,8 +44,7 @@ export default function PublicFsrReportShow({
                                 <Button asChild>
                                     <a
                                         href={`/report/${report.share_token}/pdf`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                        download
                                     >
                                         <FileDown className="mr-2 size-4" />
                                         Download PDF
