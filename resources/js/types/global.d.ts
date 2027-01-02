@@ -1,3 +1,4 @@
+import type {} from '@inertiajs/core';
 import type { Auth } from '@/types/auth';
 
 declare module 'react' {
