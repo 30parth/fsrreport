@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FsrReport;
+use App\Models\NumberFormat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +29,9 @@ class FsrReportController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('fsrreport/create');
+        return Inertia::render('fsrreport/create', [
+            'defaultFsrNo' => NumberFormat::current()->formattedNumber(),
+        ]);
     }
 
     /**
@@ -36,7 +39,12 @@ class FsrReportController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        FsrReport::query()->create($this->extractReportPayload($request));
+        $numberFormat = NumberFormat::current();
+        $payload = $this->extractReportPayload($request);
+        $payload['fsr_number'] = $numberFormat->formattedNumber();
+
+        FsrReport::query()->create($payload);
+        $numberFormat->incrementNumber();
 
         return to_route('admin.fsrreport.index')
             ->with('success', 'FSR report created successfully.');

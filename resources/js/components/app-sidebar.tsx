@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, SquareChartGantt } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Settings, SquareChartGantt } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 // import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -16,6 +16,7 @@ import {
 import { index as fsrReportIndex } from '@/routes/admin/fsrreport';
 import type { NavItem } from '@/types';
 import { dashboard } from '@/routes/admin';
+import { index as settingIndex } from '@/routes/admin/setting';
 
 const mainNavItems: NavItem[] = [
     {
@@ -27,6 +28,11 @@ const mainNavItems: NavItem[] = [
         title: 'Fsr Report',
         href: fsrReportIndex(),
         icon: SquareChartGantt,
+    },
+    {
+        title: 'Settings',
+        href: settingIndex(),
+        icon: Settings,
     }
 ];
 

@@ -82,10 +82,17 @@ type FieldConfig = {
     placeholder?: string;
     type?: string;
     isMandatory?: boolean;
+    disabled?: boolean;
 };
 
 const FSR_FIELDS: FieldConfig[] = [
-    { key: 'fsrNo', label: 'FSR No', placeholder: 'FSR00174', isMandatory: true },
+    {
+        key: 'fsrNo',
+        label: 'FSR No',
+        placeholder: 'FSR00174',
+        isMandatory: true,
+        disabled: true,
+    },
     { key: 'customerName', label: 'Customer Name', isMandatory: true },
     { key: 'address', label: 'Address' },
     { key: 'contactPerson', label: 'Contact Person' },
@@ -136,12 +143,13 @@ const FSR_FIELDS: FieldConfig[] = [
 function buildInitialData(
     report?: FsrReportRecord,
     method?: 'post' | 'put',
+    defaultFsrNo?: string,
 ): FsrFormData {
     const json = report?.data ?? {};
 
     return {
         ...(method === 'put' ? { _method: 'put' as const } : {}),
-        fsrNo: report?.fsr_number ?? '',
+        fsrNo: report?.fsr_number ?? defaultFsrNo ?? '',
         customerName: report?.customer_name ?? '',
         address: json.address ?? '',
         contactPerson: report?.contact_person ?? '',
@@ -195,6 +203,7 @@ function buildInitialData(
 
 type FsrReportFormProps = {
     report?: FsrReportRecord;
+    defaultFsrNo?: string;
     submitUrl: string;
     method?: 'post' | 'put';
     submitLabel: string;
@@ -203,13 +212,14 @@ type FsrReportFormProps = {
 
 export default function FsrReportForm({
     report,
+    defaultFsrNo,
     submitUrl,
     method = 'post',
     submitLabel,
     processingLabel,
 }: FsrReportFormProps) {
     const { data, setData, post, processing } = useForm<FsrFormData>(() =>
-        buildInitialData(report, method),
+        buildInitialData(report, method, defaultFsrNo),
     );
 
     const existingImage = report?.data?.uploadedImage;
@@ -231,6 +241,7 @@ export default function FsrReportForm({
                         value={data[field.key] ?? ''}
                         placeholder={field.placeholder ?? field.label}
                         isMandatory={field.isMandatory}
+                        disabled={field.disabled}
                         setData={(value) => setData(field.key, value)}
                     />
                 ))}

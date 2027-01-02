@@ -11,7 +11,8 @@ interface InputProps {
     value: string,
     placeholder?: string,
     setData: (value: string) => void,
-    isMandatory?: boolean
+    isMandatory?: boolean,
+    disabled?: boolean
 }
 
 const InputLayout: React.FC<InputProps> = ({
@@ -22,7 +23,8 @@ const InputLayout: React.FC<InputProps> = ({
     value,
     placeholder,
     setData,
-    isMandatory = false
+    isMandatory = false,
+    disabled = false
 
 }) => {
     // this is a common input layout component
@@ -43,6 +45,7 @@ const InputLayout: React.FC<InputProps> = ({
                 value={value}
                 placeholder={placeholder}
                 required={isMandatory}
+                disabled={disabled}
                 onChange={(e) => setData(e.target.value)}
             />
         </div>
