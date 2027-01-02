@@ -13,7 +13,7 @@ export default function FsrReportEdit({ report }: FsrReportEditProps) {
     return (
         <AppLayout>
             <Head title={`Edit FSR Report - ${report.fsr_number}`} />
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
                 <FsrReportForm
                     report={report}
                     submitUrl={update.url(report.id)}

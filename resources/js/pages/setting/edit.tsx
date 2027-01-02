@@ -45,7 +45,7 @@ export default function SettingEdit({ setting }: SettingEditProps) {
     return (
         <AppLayout>
             <Head title="FSR Number Settings" />
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
                 <Card className="max-w-2xl">
                     <CardHeader>
                         <CardTitle>FSR Number Format</CardTitle>
@@ -100,7 +100,11 @@ export default function SettingEdit({ setting }: SettingEditProps) {
                             </div>
 
                             <div className="flex justify-end">
-                                <Button type="submit" disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="w-full sm:w-auto"
+                                >
                                     {processing ? 'Updating...' : 'Update'}
                                 </Button>
                             </div>

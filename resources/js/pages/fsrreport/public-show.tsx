@@ -15,12 +15,12 @@ export default function PublicFsrReportShow({
     return (
         <>
             <Head title={`FSR Report - ${report.fsr_number}`} />
-            <div className="min-h-screen bg-background p-6 text-foreground">
-                <div className="mx-auto max-w-5xl space-y-6">
+            <div className="min-h-screen bg-background p-4 text-foreground sm:p-6">
+                <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
-                            <div className="flex items-center gap-3">
-                                <h1 className="text-2xl font-semibold tracking-tight">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
                                     {report.customer_name}
                                 </h1>
                                 <Badge variant="outline">
@@ -32,7 +32,7 @@ export default function PublicFsrReportShow({
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-2 print:hidden">
+                        <div className="flex flex-wrap items-center gap-2 print:hidden">
                             <Button
                                 variant="outline"
                                 onClick={() => window.print()}

@@ -232,7 +232,7 @@ export default function FsrReportForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
                 {FSR_FIELDS.map((field) => (
                     <InputLayout
                         key={field.key}
@@ -273,7 +273,11 @@ export default function FsrReportForm({
             </div>
 
             <div className="flex justify-end">
-                <Button type="submit" disabled={processing}>
+                <Button
+                    type="submit"
+                    disabled={processing}
+                    className="w-full sm:w-auto"
+                >
                     {processing ? processingLabel : submitLabel}
                 </Button>
             </div>

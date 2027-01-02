@@ -13,7 +13,7 @@ export default function FsrReportCreate({
     return (
         <AppLayout>
             <Head title="Create FSR Report" />
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
                 <FsrReportForm
                     defaultFsrNo={defaultFsrNo}
                     submitUrl={store.url()}

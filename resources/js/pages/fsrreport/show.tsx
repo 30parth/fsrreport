@@ -22,11 +22,11 @@ export default function FsrReportShow({ report }: FsrReportShowProps) {
     return (
         <AppLayout>
             <Head title={`FSR Report - ${report.fsr_number}`} />
-            <div className="space-y-6 p-6">
+            <div className="space-y-5 p-4 sm:space-y-6 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-semibold tracking-tight">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
                                 {report.customer_name}
                             </h1>
                             <Badge variant="outline">{report.fsr_number}</Badge>
@@ -36,7 +36,7 @@ export default function FsrReportShow({ report }: FsrReportShowProps) {
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2 print:hidden">
+                    <div className="flex flex-wrap items-center gap-2 print:hidden">
                         <Button variant="outline" asChild>
                             <Link href={index.url()}>
                                 <ArrowLeft className="mr-2 size-4" />
