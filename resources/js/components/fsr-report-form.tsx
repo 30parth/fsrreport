@@ -1,5 +1,7 @@
 import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import InputLayout from '@/components/input-layout';
+import { SignaturePad } from '@/components/signature-pad';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,9 +55,13 @@ export type FsrFormData = {
     engineerName: string;
     engineerContact: string;
     uploadedImage: File | null;
+    drawnSignature: string;
 };
 
-type StringFieldKey = Exclude<keyof FsrFormData, 'uploadedImage' | '_method'>;
+type StringFieldKey = Exclude<
+    keyof FsrFormData,
+    'uploadedImage' | 'drawnSignature' | '_method'
+>;
 
 type JsonFieldKey = Exclude<
     StringFieldKey,
@@ -199,6 +205,7 @@ function buildInitialData(
         engineerName: json.engineerName ?? '',
         engineerContact: json.engineerContact ?? '',
         uploadedImage: null,
+        drawnSignature: '',
     };
 }
 
@@ -221,6 +228,9 @@ export default function FsrReportForm({
 }: FsrReportFormProps) {
     const { data, setData, post, processing } = useForm<FsrFormData>(() =>
         buildInitialData(report, method, defaultFsrNo),
+    );
+    const [signatureMode, setSignatureMode] = useState<'upload' | 'draw'>(
+        'upload',
     );
 
     const existingImage = report?.data?.uploadedImage;
@@ -247,21 +257,69 @@ export default function FsrReportForm({
                     />
                 ))}
 
-                <div className="mb-4">
-                    <Label htmlFor="customerSign" className="mb-2 flex">
-                        Customer Sign :
-                    </Label>
-                    <Input
-                        id="customerSign"
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) =>
-                            setData(
-                                'uploadedImage',
-                                e.target.files?.[0] ?? null,
-                            )
-                        }
-                    />
+                <div className="mb-4 sm:col-span-2 lg:col-span-1">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                        <Label htmlFor="customerSign" className="flex">
+                            Customer Sign :
+                        </Label>
+                        <div className="inline-flex rounded-md border p-0.5">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={
+                                    signatureMode === 'upload'
+                                        ? 'default'
+                                        : 'ghost'
+                                }
+                                className="h-7 px-2.5 text-xs"
+                                onClick={() => {
+                                    setSignatureMode('upload');
+                                    setData('drawnSignature', '');
+                                }}
+                            >
+                                Upload
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={
+                                    signatureMode === 'draw'
+                                        ? 'default'
+                                        : 'ghost'
+                                }
+                                className="h-7 px-2.5 text-xs"
+                                onClick={() => {
+                                    setSignatureMode('draw');
+                                    setData('uploadedImage', null);
+                                }}
+                            >
+                                Draw Sign
+                            </Button>
+                        </div>
+                    </div>
+
+                    {signatureMode === 'upload' ? (
+                        <Input
+                            id="customerSign"
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                                setData(
+                                    'uploadedImage',
+                                    e.target.files?.[0] ?? null,
+                                );
+                                setData('drawnSignature', '');
+                            }}
+                        />
+                    ) : (
+                        <SignaturePad
+                            onChange={(dataUrl) => {
+                                setData('drawnSignature', dataUrl);
+                                setData('uploadedImage', null);
+                            }}
+                        />
+                    )}
+
                     {existingImage && (
                         <img
                             src={`/storage/${existingImage}`}

@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Mpdf\Mpdf;
@@ -206,6 +207,7 @@ class FsrReportController extends Controller
             'date' => ['nullable', 'date'],
             'contactPerson' => ['nullable', 'string', 'max:255'],
             'uploadedImage' => ['nullable', 'image', 'max:5120'],
+            'drawnSignature' => ['nullable', 'string'],
         ];
 
         foreach ($jsonKeys as $key) {
@@ -220,6 +222,7 @@ class FsrReportController extends Controller
         }
 
         $existingImage = $existing?->data['uploadedImage'] ?? null;
+        $drawnSignature = (string) ($validated['drawnSignature'] ?? '');
 
         if ($request->hasFile('uploadedImage')) {
             if (is_string($existingImage) && $existingImage !== '') {
@@ -227,6 +230,20 @@ class FsrReportController extends Controller
             }
 
             $data['uploadedImage'] = $request->file('uploadedImage')->store('fsr-signatures', 'public');
+        } elseif (str_starts_with($drawnSignature, 'data:image/png;base64,')) {
+            $binary = base64_decode(substr($drawnSignature, strlen('data:image/png;base64,')), true);
+
+            if ($binary !== false) {
+                if (is_string($existingImage) && $existingImage !== '') {
+                    Storage::disk('public')->delete($existingImage);
+                }
+
+                $path = 'fsr-signatures/'.Str::random(32).'.png';
+                Storage::disk('public')->put($path, $binary);
+                $data['uploadedImage'] = $path;
+            } else {
+                $data['uploadedImage'] = $existingImage;
+            }
         } else {
             $data['uploadedImage'] = $existingImage;
         }
