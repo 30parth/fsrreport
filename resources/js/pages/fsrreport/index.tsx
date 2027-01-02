@@ -1,10 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
     create,
     destroy,
     edit,
+    show,
 } from '@/actions/App/Http/Controllers/FsrReportController';
 import type { FsrReportRecord } from '@/components/fsr-report-form';
 import { Badge } from '@/components/ui/badge';
@@ -152,6 +153,20 @@ export default function FsrReportIndex({ reports }: FsrReportIndexProps) {
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="inline-flex items-center gap-2">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        asChild
+                                                    >
+                                                        <Link
+                                                            href={show.url(
+                                                                report.id,
+                                                            )}
+                                                        >
+                                                            <Eye className="mr-1 size-3.5" />
+                                                            View
+                                                        </Link>
+                                                    </Button>
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
